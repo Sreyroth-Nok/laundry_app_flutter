@@ -18,6 +18,7 @@ const AdminHomePage = page(() => import('../pages/admin/AdminHomePage'), 'AdminH
 const AdminOrdersPage = page(() => import('../pages/admin/orders/AdminOrdersPage'), 'AdminOrdersPage')
 const AdminReviewsPage = page(() => import('../pages/admin/reviews/AdminReviewsPage'), 'AdminReviewsPage')
 const ShopDetailPage = page(() => import('../pages/admin/shops/ShopDetailPage'), 'ShopDetailPage')
+const SettingsPage = page(() => import('../pages/admin/settings/SettingsPage'), 'SettingsPage')
 const ShopsPage = page(() => import('../pages/admin/shops/ShopsPage'), 'ShopsPage')
 const UsersPage = page(() => import('../pages/admin/users/UsersPage'), 'UsersPage')
 const NotificationsPage = page(() => import('../pages/notifications/NotificationsPage'), 'NotificationsPage')
@@ -62,6 +63,7 @@ export const PAGES: readonly PageDef[] = [
   { path: '/admin/orders', label: 'Orders', roles: ADMIN_ONLY, element: <AdminOrdersPage /> },
   { path: '/admin/orders/:orderId', label: 'Order', roles: ADMIN_ONLY, element: <OrderDetailPage admin />, menu: false },
   { path: '/admin/reviews', label: 'Reviews', roles: ADMIN_ONLY, element: <AdminReviewsPage /> },
+  { path: '/admin/settings', label: 'Settings', roles: ADMIN_ONLY, element: <SettingsPage /> },
 ]
 
 /** The menu for one role, in table order. */

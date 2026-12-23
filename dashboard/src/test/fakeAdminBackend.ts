@@ -9,6 +9,7 @@ import type {
   AdminShop,
   AdminUser,
   Order,
+  PlatformSettings,
   OrderStatus,
   ShopAction,
   ShopStatus,
@@ -71,12 +72,19 @@ function page<T>(req: FakeRequest, all: T[]) {
   return { status: 200, body: { items: all.slice((p - 1) * size, p * size), total: all.length, page: p, page_size: size } }
 }
 
-export function fakeAdminBackend(initial: { shops?: AdminShop[]; users?: AdminUser[]; orders?: Order[]; reviews?: AdminReview[] } = {}) {
+export function fakeAdminBackend(initial: {
+  shops?: AdminShop[]
+  users?: AdminUser[]
+  orders?: Order[]
+  reviews?: AdminReview[]
+  settings?: PlatformSettings
+} = {}) {
   const state = {
     shops: (initial.shops ?? []).map((s) => ({ ...s })),
     users: (initial.users ?? []).map((u) => ({ ...u })),
     orders: (initial.orders ?? []).map((o) => ({ ...o })),
     reviews: (initial.reviews ?? []).map((r) => ({ ...r })),
+    settings: { ...(initial.settings ?? { price_approval_threshold_pct: '20.0', updated_at: null }) },
   }
   const params = (req: FakeRequest) => new URLSearchParams(req.search)
 
@@ -134,6 +142,22 @@ export function fakeAdminBackend(initial: { shops?: AdminShop[]; users?: AdminUs
       const shopId = Number(params(req).get('shop_id') ?? 0)
       return page(req, state.reviews.filter((r) =>
         (hidden === null || String(r.is_hidden) === hidden) && r.rating <= maxRating && (!shopId || r.shop_id === shopId)))
+    },
+    'GET /api/admin/settings': () => ({ status: 200, body: state.settings }),
+    // like schemas/settings.py: 0-100, rounded to one decimal; a 422 points at the field
+    'PUT /api/admin/settings': (req) => {
+      const raw = (req.body as { price_approval_threshold_pct?: unknown }).price_approval_threshold_pct
+      const pct = Number(raw)
+      if (raw === null || raw === '' || Number.isNaN(pct) || pct < 0 || pct > 100) {
+        return {
+          status: 422,
+          body: { error: { code: 'VALIDATION_ERROR', message: 'Some fields are invalid.', details: [
+            { loc: ['body', 'price_approval_threshold_pct'], msg: 'Input should be less than or equal to 100' },
+          ] } },
+        }
+      }
+      state.settings = { price_approval_threshold_pct: (Math.round(pct * 10) / 10).toFixed(1), updated_at: '2026-12-23T12:00:00+07:00' }
+      return { status: 200, body: state.settings }
     },
   }
 

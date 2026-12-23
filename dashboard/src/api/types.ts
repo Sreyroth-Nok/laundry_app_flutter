@@ -302,6 +302,14 @@ export interface DateRangeParams {
 
 // ---------- Super Admin (PRD 3.4, /api/admin) ----------
 
+/** GET/PUT /admin/settings. Percent as a string with one decimal ("20.0"), like money. */
+export interface PlatformSettings {
+  /** A final price MORE than this % above the estimate needs the customer's approval (PRD 5.3). */
+  price_approval_threshold_pct: string
+  /** null while every value is still the default */
+  updated_at: string | null
+}
+
 export interface ShopOwner {
   id: number
   name: string

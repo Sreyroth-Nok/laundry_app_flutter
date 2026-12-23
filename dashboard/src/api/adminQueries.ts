@@ -125,3 +125,16 @@ function replaceInLists<T extends { id: number }>(queryClient: QueryClient, key:
     page && { ...page, items: page.items.map((x) => (x.id === item.id ? item : x)) },
   )
 }
+
+/** Platform settings (PRD 5.3). Saving writes the answer straight into the cache. */
+export function useAdminSettings() {
+  return useQuery({ queryKey: queryKeys.adminSettings, queryFn: adminApi.settings })
+}
+
+export function useUpdateAdminSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (pct: string) => adminApi.updateSettings(pct),
+    onSuccess: (settings) => queryClient.setQueryData(queryKeys.adminSettings, settings),
+  })
+}

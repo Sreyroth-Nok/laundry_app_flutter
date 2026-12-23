@@ -20,17 +20,18 @@ import type {
   OrderStatus,
   OrderSummary,
   Page,
-  StatusHistoryEntry,
+  PlatformSettings,
   Service,
   ServiceInput,
   Shop,
+  ShopAction,
   ShopRegisterInput,
   ShopReport,
   ShopReview,
-  ShopAction,
   ShopUpdateInput,
   StaffInput,
   StaffMember,
+  StatusHistoryEntry,
   TokenResponse,
   User,
 } from './types'
@@ -115,6 +116,7 @@ export const queryKeys = {
   adminOrderList: (params: AdminOrderListParams) => ['admin', 'orders', 'list', params] as const,
   adminReviews: ['admin', 'reviews'] as const,
   adminReviewList: (params: AdminReviewListParams) => ['admin', 'reviews', 'list', params] as const,
+  adminSettings: ['admin', 'settings'] as const,
 }
 
 function query(params: object): string {
@@ -181,4 +183,8 @@ export const adminApi = {
   reviews: (params: AdminReviewListParams) => api<Page<AdminReview>>(`/api/admin/reviews${query(params)}`),
   setReviewHidden: (id: number, hidden: boolean) =>
     api<AdminReview>(`/api/admin/reviews/${id}/hidden`, { method: 'PATCH', body: { hidden } }),
+  settings: () => api<PlatformSettings>('/api/admin/settings'),
+  /** pct as typed ("12.5"): sent as a string so no floating point gets in the way */
+  updateSettings: (pct: string) =>
+    api<PlatformSettings>('/api/admin/settings', { method: 'PUT', body: { price_approval_threshold_pct: pct } }),
 }

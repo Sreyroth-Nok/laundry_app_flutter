@@ -163,6 +163,13 @@ def test_threshold_comes_from_platform_settings(client, db, setup, picked_up) ->
     assert weigh(client, setup["staff"], picked_up, 8).json()["status"] == "PROCESSING"
 
 
+def test_threshold_changed_by_the_admin_applies_to_the_next_weighing(client, setup, picked_up, admin_headers) -> None:
+    # 8 kg -> $9.00 on a $6.00 estimate: +50 %. Over the default 20 %, under a 60 % threshold.
+    r = client.put("/api/admin/settings", headers=admin_headers, json={"price_approval_threshold_pct": 60})
+    assert r.status_code == 200
+    assert weigh(client, setup["staff"], picked_up, 8).json()["status"] == "PROCESSING"
+
+
 def test_weight_only_after_pickup(client, setup) -> None:
     order_id = book(setup, client).json()["id"]
     r = weigh(client, setup["staff"], order_id, 5)

@@ -36,6 +36,8 @@ WeightKg = Annotated[Decimal, Field(ge=0, le=50), _rounded(2)]
 KgOut = Annotated[Decimal, _rounded(2)]
 MoneyOut = Annotated[Decimal, _rounded(2)]
 RadiusKm = Annotated[Decimal, Field(ge=Decimal("0.5"), le=50), _rounded(2)]
+Percent = Annotated[Decimal, Field(ge=0, le=100), _rounded(1)]
+PercentOut = Annotated[Decimal, _rounded(1)]
 
 
 class Page(BaseModel, Generic[T]):

@@ -97,7 +97,7 @@ describe('login and role-based layout', () => {
 
     expect(await screen.findByRole('heading', { name: 'Platform dashboard' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/admin')
-    expect(menuLinks()).toEqual(['Dashboard', 'Shops', 'Users', 'Orders', 'Reviews'])
+    expect(menuLinks()).toEqual(['Dashboard', 'Shops', 'Users', 'Orders', 'Reviews', 'Settings'])
 
     await router.navigate('/shop')
     expect(await screen.findByRole('heading', { name: /don’t have access/ })).toBeInTheDocument()

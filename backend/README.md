@@ -111,6 +111,7 @@ The price-approval limit is the `price_approval_threshold_pct` row in `platform_
 | Super Admin | `GET /api/admin/dashboard?from=&to=`: shops by status, customers, orders by status, order value per day, paid revenue |
 | Super Admin | `GET /api/admin/users?role=&status=&q=`, `GET /api/admin/users/{id}`, `PATCH /api/admin/users/{id}/status` `{action: suspend\|reactivate}` |
 | Super Admin | `GET /api/admin/orders?shop_id=&status=&q=&from=&to=` (open one with `GET /api/orders/{id}`) |
+| Super Admin | `GET /api/admin/settings`, `PUT /api/admin/settings` `{price_approval_threshold_pct}` (0–100, one decimal; default 20). Applies from the next weighing; orders already waiting for approval stay waiting. |
 
 Report ranges are Cambodian calendar days, both ends included; default the last 30 days, max 366.
 Suspending a user logs them out everywhere immediately. Super Admins can't be suspended through the API.

@@ -175,8 +175,7 @@ read a value; "Show as table" lists every number.
 | `/admin/users` | `GET /admin/users?role=&status=&q=`, `PATCH /admin/users/{id}/status` | Suspending logs the user out everywhere. Super Admins can't be suspended here. |
 | `/admin/orders` | `GET /admin/orders?status=&q=&from=&to=&shop_id=` | Read-only. `/admin/orders/:id` is the shop's order page without actions. |
 | `/admin/reviews` | `GET /admin/reviews?hidden=&max_rating=&shop_id=`, `PATCH /admin/reviews/{id}/hidden` | Hidden reviews leave the shop's public page and its rating. |
-
-Platform settings (`price_approval_threshold_pct`) have no API yet, so there is no screen for them.
+| `/admin/settings` | `GET /admin/settings`, `PUT /admin/settings` | The price approval threshold (PRD 5.3, default 20 %): 0–100, one decimal, checked before sending. A worked example ($10.00 estimate) follows what is typed. Applies from the next weighing. |
 
 ### Roles
 

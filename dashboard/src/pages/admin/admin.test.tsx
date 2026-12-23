@@ -276,3 +276,93 @@ describe('access', () => {
     expect(screen.queryByRole('heading', { name: 'Shops' })).not.toBeInTheDocument()
   })
 })
+
+describe('platform settings (PRD 5.3)', () => {
+  const field = () => screen.findByLabelText('Approval needed above (%)')
+  const save = () => screen.getByRole('button', { name: 'Save' })
+
+  it('shows the threshold in force with a worked example; nothing to save yet', async () => {
+    fakeAdminBackend()
+    renderApp('/admin/settings')
+
+    expect(await field()).toHaveValue('20')
+    expect(screen.getByText(/estimated at \$10\.00 needs the customer’s approval when its final price is more than \$12\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/This is the default value/)).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+    expect(within(await menu()).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
+    expect(document.title).toBe('Settings · WashMate')
+  })
+
+  it('saves a new threshold: the example follows the typing, the answer is shown', async () => {
+    const backend = fakeAdminBackend()
+    const { user } = renderApp('/admin/settings')
+    const input = await field()
+
+    await user.clear(input)
+    await user.type(input, '12.5')
+    expect(screen.getByText(/more than \$11\.25/)).toBeInTheDocument() // exact cents, no float drift
+    await user.click(save())
+
+    expect(await screen.findByText('Saved. It applies from the next weighing.')).toBeInTheDocument()
+    expect(backend.callsTo('PUT /api/admin/settings').map((c) => c.body)).toEqual([{ price_approval_threshold_pct: '12.5' }])
+    expect(screen.getByText(/Last changed Wed 23 Dec 2026, 12:00/)).toBeInTheDocument()
+    expect(save()).toBeDisabled()
+    expect(input).toHaveValue('12.5')
+  })
+
+  it('checks the value before sending', async () => {
+    const backend = fakeAdminBackend()
+    const { user } = renderApp('/admin/settings')
+    const input = await field()
+
+    for (const bad of ['abc', '150', '12.55', '-5']) {
+      await user.clear(input)
+      await user.type(input, bad)
+      await user.click(save())
+      expect(input).toHaveAccessibleDescription(/from 0 to 100, with at most one decimal/)
+      expect(screen.getByText(/more than \$12\.00/)).toBeInTheDocument() // the example keeps the saved value
+    }
+    await user.clear(input)
+    await user.click(save())
+    expect(input).toHaveAccessibleDescription('Enter a percentage.')
+    expect(backend.callsTo('PUT /api/admin/settings')).toEqual([])
+  })
+
+  it('0 % means any increase needs approval', async () => {
+    fakeAdminBackend()
+    const { user } = renderApp('/admin/settings')
+    const input = await field()
+    await user.clear(input)
+    await user.type(input, '0')
+    expect(screen.getByText(/With 0 %, any final price above the estimate needs the customer’s approval/)).toBeInTheDocument()
+  })
+
+  it('Undo goes back to the saved value', async () => {
+    fakeAdminBackend({ settings: { price_approval_threshold_pct: '25.0', updated_at: '2026-12-20T08:30:00+07:00' } })
+    const { user } = renderApp('/admin/settings')
+    const input = await field()
+    expect(screen.getByText(/Last changed Sun 20 Dec 2026, 08:30/)).toBeInTheDocument()
+
+    await user.type(input, '5')
+    expect(input).toHaveValue('255')
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(input).toHaveValue('25')
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+
+  it("shows the server's message under the field", async () => {
+    const backend = fakeAdminBackend()
+    backend.routes['PUT /api/admin/settings'] = () => ({
+      status: 422,
+      body: { error: { code: 'VALIDATION_ERROR', message: 'Some fields are invalid.', details: [
+        { loc: ['body', 'price_approval_threshold_pct'], msg: 'Input should be less than or equal to 100' },
+      ] } },
+    })
+    const { user } = renderApp('/admin/settings')
+    const input = await field()
+    await user.clear(input)
+    await user.type(input, '30')
+    await user.click(save())
+    await waitFor(() => expect(input).toHaveAccessibleDescription('Input should be less than or equal to 100'))
+  })
+})

@@ -15,8 +15,17 @@ from app.schemas.common import Page
 from app.schemas.order import OrderSummaryOut
 from app.schemas.report import AdminDashboardOut, AdminUserOut, UserStatusChange
 from app.schemas.review import AdminReviewOut, HiddenIn
+from app.schemas.settings import PlatformSettingsIn, PlatformSettingsOut
 from app.schemas.shop import AdminShopOut, AdminShopSummary, OwnerOut, ShopOut, ShopStatusChange
-from app.services import order_service, report_service, review_service, shop_service, upload_service, user_admin_service
+from app.services import (
+    order_service,
+    report_service,
+    review_service,
+    settings_service,
+    shop_service,
+    upload_service,
+    user_admin_service,
+)
 
 router = APIRouter(
     prefix="/admin",
@@ -167,3 +176,17 @@ def list_orders(
         offset=paging.offset, limit=paging.page_size,
     )
     return Page(items=items, total=total, page=paging.page, page_size=paging.page_size)
+
+
+# ---------- Platform settings (PRD 5.3) ----------
+
+@router.get("/settings", response_model=PlatformSettingsOut)
+def get_settings(db: DbSession) -> dict:
+    """The values in force: a setting nobody has changed shows its default (20 %)."""
+    return settings_service.read_all(db)
+
+
+@router.put("/settings", response_model=PlatformSettingsOut)
+def update_settings(data: PlatformSettingsIn, db: DbSession) -> dict:
+    """Applies from the next weighing. Orders already waiting for the customer's approval stay waiting."""
+    return settings_service.update(db, data.model_dump())
