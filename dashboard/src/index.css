@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+/* WashMate brand colour (a clean water cyan). Used as bg-brand-700, text-brand-800, ... */
+@theme {
+  --color-brand-50: oklch(0.984 0.019 200.873);
+  --color-brand-100: oklch(0.956 0.045 203.388);
+  --color-brand-600: oklch(0.609 0.126 221.723);
+  --color-brand-700: oklch(0.52 0.105 223.128);
+  --color-brand-800: oklch(0.45 0.085 224.283);
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
