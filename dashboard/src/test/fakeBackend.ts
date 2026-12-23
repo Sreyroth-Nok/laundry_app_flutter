@@ -7,6 +7,8 @@ import type { Role, Shop, TokenResponse, User } from '../api/types'
 export interface FakeRequest {
   method: string
   path: string
+  /** "?status=PENDING&page=2", or "" */
+  search: string
   body: unknown
   authorization: string | null
 }
@@ -25,7 +27,16 @@ export function apiError(status: number, code: string, message = code): FakeResp
   return { status, body: { error: { code, message } } }
 }
 
-export function fakeBackend(routes: Record<string, Route>) {
+/** Answers every test gets unless a table overrides them (the layout asks for these on every page). */
+const DEFAULT_ROUTES: Record<string, Route> = {
+  'GET /api/notifications/unread-count': { status: 200, body: { unread: 0 } },
+}
+
+/**
+ * `tables` are read at request time, so routes added later (e.g. for an order created during the
+ * test) work. When several tables have the same route, the LAST one wins (overrides).
+ */
+export function fakeBackend(...tables: Array<Record<string, Route>>) {
   const calls: FakeRequest[] = []
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://localhost')
@@ -33,11 +44,13 @@ export function fakeBackend(routes: Record<string, Route>) {
     const req: FakeRequest = {
       method: init?.method ?? 'GET',
       path: url.pathname,
+      search: url.search,
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body,
       authorization: headers.get('Authorization'),
     }
     calls.push(req)
-    const route = routes[`${req.method} ${req.path}`]
+    const key = `${req.method} ${req.path}`
+    const route = [DEFAULT_ROUTES, ...tables].reverse().find((table) => key in table)?.[key]
     const res: FakeResponse = !route
       ? apiError(404, 'NOT_FOUND', `No fake route for ${req.method} ${req.path}`)
       : typeof route === 'function'

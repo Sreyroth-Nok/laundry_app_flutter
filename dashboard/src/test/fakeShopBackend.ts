@@ -82,7 +82,6 @@ export function fakeShopBackend(initial: Partial<ShopState> = {}, extraRoutes: R
       registerStaff(member)
       return { status: 201, body: member }
     },
-    ...extraRoutes,
   }
 
   // Routes with an id in the path (/services/{id}, /staff/{id}), for every item, also ones created
@@ -110,7 +109,8 @@ export function fakeShopBackend(initial: Partial<ShopState> = {}, extraRoutes: R
 
   // Pretend the owner logged in earlier.
   localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh-token-xxxxxxxxxxxx')
-  return { state, ...fakeBackend(routes) }
+  // extraRoutes is passed by reference (not copied), so routes its owner adds later still work.
+  return { state, ...fakeBackend(routes, extraRoutes) }
 }
 
 export function makeService(overrides: Partial<Service> = {}): Service {

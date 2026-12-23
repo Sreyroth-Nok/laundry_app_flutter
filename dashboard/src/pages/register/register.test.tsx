@@ -51,6 +51,7 @@ describe('shop registration', () => {
   it('registers, uploads the photo and document, and lands on the pending shop', async () => {
     const { backend, created } = registrationBackend()
     const { user, router } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await fillValidForm(user)
     await submit(user)
@@ -86,6 +87,7 @@ describe('shop registration', () => {
   it('the business document is optional', async () => {
     const { backend } = registrationBackend()
     const { user } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await fillValidForm(user, { document: false })
     await submit(user)
@@ -97,6 +99,7 @@ describe('shop registration', () => {
   it('checks the form in the browser before sending anything', async () => {
     const backend = fakeBackend({})
     const { user } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await user.type(screen.getByLabelText('Password'), 'short')
     await user.type(screen.getByLabelText('Repeat password'), 'different')
@@ -115,6 +118,7 @@ describe('shop registration', () => {
   it('refuses a wrong image type before creating the account', async () => {
     const backend = fakeBackend({})
     const { user } = renderApp('/register', { applyAccept: false })
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await fillValidForm(user, { document: false })
     await user.upload(screen.getByLabelText('Shop photo'), new File(['%PDF'], 'shop.pdf', { type: 'application/pdf' }))
@@ -129,6 +133,7 @@ describe('shop registration', () => {
       'POST /api/auth/register-shop': apiError(409, 'PHONE_TAKEN', 'This phone number is already registered.'),
     })
     const { user, router } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await fillValidForm(user)
     await submit(user)
@@ -158,6 +163,7 @@ describe('shop registration', () => {
       },
     })
     const { user } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await fillValidForm(user)
     await submit(user)
@@ -175,6 +181,7 @@ describe('shop registration', () => {
       'POST /api/my-shop/image': apiError(413, 'FILE_TOO_LARGE', 'The file is larger than 5 MB.'),
     })
     const { user } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await fillValidForm(user, { document: false })
     await submit(user)
@@ -190,6 +197,7 @@ describe('shop registration', () => {
     )
     Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition }, configurable: true })
     const { user } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await user.click(screen.getByRole('button', { name: 'Use my current location' }))
 
@@ -203,6 +211,7 @@ describe('shop registration', () => {
     })
     localStorage.setItem(REFRESH_TOKEN_KEY, 'stored-refresh-token-xxxxxxxxxxxx')
     const { router } = renderApp('/register')
+    await screen.findByRole('heading', { level: 1 }) // the page file has loaded
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/shop'))
   })

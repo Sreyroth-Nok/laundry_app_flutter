@@ -24,7 +24,8 @@ export function ServicesPage() {
     <PageHeader
       title="Services & prices"
       description="What you offer and the price per kilogram. Each order uses one service."
-      actions={editing === null && <Button onClick={() => setEditing('new')}>Add service</Button>}
+      // Only once the list is loaded: the form opens below it, so a click while loading would seem to do nothing.
+      actions={!isPending && editing === null && <Button onClick={() => setEditing('new')}>Add service</Button>}
     />
   )
   if (isPending) return <>{header}<Spinner /></>
@@ -52,7 +53,7 @@ export function ServicesPage() {
         )}
 
         {services.length > 0 ? (
-          <Card>
+          <Card scroll>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs tracking-wide text-slate-500 uppercase">

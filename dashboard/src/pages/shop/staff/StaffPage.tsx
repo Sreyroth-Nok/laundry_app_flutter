@@ -51,7 +51,7 @@ export function StaffPage() {
         ) : staff.length === 0 ? (
           !adding && <Card><p className="text-sm text-slate-600">No staff yet. You can run the shop alone, or add people to help with orders.</p></Card>
         ) : (
-          <Card>
+          <Card scroll>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs tracking-wide text-slate-500 uppercase">

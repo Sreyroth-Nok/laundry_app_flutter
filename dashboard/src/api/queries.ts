@@ -5,9 +5,9 @@
 // (setQueryData) when the API returns the updated object, so every screen shows it at once
 // without another request. Lists are refetched (invalidateQueries) instead.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { myShopApi, queryKeys, servicesApi, staffApi } from './endpoints'
-import type { OpeningHoursDay, ServiceInput, Shop, ShopUpdateInput, StaffInput } from './types'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { myShopApi, queryKeys, reportsApi, reviewsApi, servicesApi, staffApi } from './endpoints'
+import type { DateRangeParams, OpeningHoursDay, ServiceInput, Shop, ShopUpdateInput, StaffInput } from './types'
 
 /** The shop of the logged-in owner or staff member (GET /api/my-shop). */
 export function useMyShop() {
@@ -67,5 +67,26 @@ export function useRemoveStaff() {
   return useMutation({
     mutationFn: (userId: number) => staffApi.remove(userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.staff }),
+  })
+}
+
+export const REVIEWS_PAGE_SIZE = 20
+
+/** The shop's reviews, newest first, hidden ones included (marked is_hidden). */
+export function useShopReviews(page: number) {
+  return useQuery({
+    queryKey: queryKeys.shopReviews(page),
+    queryFn: () => reviewsApi.listForShop(page, REVIEWS_PAGE_SIZE),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** FR-54. `range` is null while the chosen dates are invalid: nothing is fetched then. */
+export function useShopReport(range: DateRangeParams | null) {
+  return useQuery({
+    queryKey: queryKeys.shopReport(range ?? { from: '', to: '' }),
+    queryFn: () => reportsApi.shop(range!),
+    enabled: range !== null,
+    placeholderData: keepPreviousData, // keep the old report on screen (dimmed) while the new range loads
   })
 }

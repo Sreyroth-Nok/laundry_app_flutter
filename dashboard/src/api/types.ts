@@ -117,3 +117,290 @@ export interface StaffInput {
   email: string | null
   password: string
 }
+
+// ---------- Orders (backend/app/schemas/order.py) ----------
+
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'CANCELLATION_REQUESTED'
+  | 'PICKED_UP'
+  | 'PRICE_APPROVAL_PENDING'
+  | 'PROCESSING'
+  | 'READY_FOR_DELIVERY'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CANCELLED'
+
+export type PaymentStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'REFUNDED'
+
+export interface Page<T> {
+  items: T[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface OrderSummary {
+  id: number
+  order_number: string
+  status: OrderStatus
+  shop_name: string
+  customer_name: string
+  service_name: string
+  estimated_weight: string
+  estimated_total: string
+  final_total: string | null
+  pickup_slot_start: string
+  pickup_slot_end: string
+  created_at: string
+}
+
+/** PRD 5.2: total = max(weight, minimum) x price per kg + delivery fee. */
+export interface PriceBreakdown {
+  weight_kg: string
+  billable_weight_kg: string
+  price_per_kg: string
+  subtotal: string
+  delivery_fee: string
+  total: string
+}
+
+export interface Party {
+  id: number
+  name: string
+  phone: string
+}
+
+export interface OrderAddress {
+  address: string
+  latitude: string
+  longitude: string
+}
+
+export interface Payment {
+  id: number
+  method: 'COD'
+  status: PaymentStatus
+  amount: string
+  paid_at: string | null
+}
+
+export interface Order {
+  id: number
+  order_number: string
+  status: OrderStatus
+  shop: Party
+  customer: Party
+  service_id: number
+  service_name: string
+  estimated_weight: string
+  actual_weight: string | null
+  estimate: PriceBreakdown
+  final: PriceBreakdown | null
+  /** final total - estimated total; can be negative */
+  price_difference: string | null
+  pickup: OrderAddress
+  delivery: OrderAddress
+  pickup_slot_start: string
+  pickup_slot_end: string
+  delivery_slot_start: string | null
+  delivery_slot_end: string | null
+  notes: string | null
+  reject_reason: string | null
+  cancel_reason: string | null
+  payment: Payment | null
+  can_review: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface StatusHistoryEntry {
+  from_status: OrderStatus | null
+  to_status: OrderStatus
+  /** who made the change; null = the system */
+  changed_by: string | null
+  note: string | null
+  created_at: string
+}
+
+export interface OrderListParams {
+  status?: OrderStatus
+  /** booking day (Cambodia), YYYY-MM-DD, both included */
+  from?: string
+  to?: string
+  page?: number
+  page_size?: number
+}
+
+// ---------- Reviews (FR-49..53) ----------
+
+/** GET /my-shop/reviews: the shop sees every review, including the ones the Super Admin hid. */
+export interface ShopReview {
+  id: number
+  rating: number
+  comment: string | null
+  /** short form only, e.g. "Sok D." */
+  customer_name: string
+  order_number: string
+  /** hidden by the Super Admin: not shown to customers, not counted in the average */
+  is_hidden: boolean
+  created_at: string
+}
+
+// ---------- Notifications (FR-45..48) ----------
+
+/** Called AppNotification so it doesn't clash with the browser's own Notification type. */
+export interface AppNotification {
+  id: number
+  /** NEW_ORDER, CANCELLATION_REQUESTED, PRICE_APPROVED, NEW_REVIEW, SHOP_APPROVED, ... */
+  type: string
+  title: string
+  message: string
+  order_id: number | null
+  shop_id: number | null
+  is_read: boolean
+  created_at: string
+}
+
+export interface NotificationListParams {
+  unread?: boolean
+  page?: number
+  page_size?: number
+}
+
+// ---------- Shop report (FR-54) ----------
+
+export interface RevenueDay {
+  date: string
+  paid_orders: number
+  revenue: string
+}
+
+/**
+ * Orders are counted on the day they were BOOKED; money and kg on the day the cash was
+ * COLLECTED. revenue_per_day has every day of the range, with "0.00" on quiet days.
+ */
+export interface ShopReport {
+  date_from: string
+  date_to: string
+  orders_total: number
+  /** every status is present, 0 when there were none */
+  orders_by_status: Record<OrderStatus, number>
+  paid_revenue: string
+  completed_orders: number
+  kg_processed: string
+  revenue_per_day: RevenueDay[]
+}
+
+export interface DateRangeParams {
+  from: string
+  to: string
+}
+
+// ---------- Super Admin (PRD 3.4, /api/admin) ----------
+
+export interface ShopOwner {
+  id: number
+  name: string
+  phone: string
+  email: string | null
+  status: UserStatus
+}
+
+/** GET /admin/shops/{id}: the shop, its owner and how many services are on. */
+export interface AdminShop extends Shop {
+  owner: ShopOwner
+  active_service_count: number
+}
+
+export interface AdminShopSummary {
+  id: number
+  name: string
+  address: string
+  status: ShopStatus
+  owner_name: string
+  owner_phone: string
+  created_at: string
+}
+
+/** approve / reject (reason) a PENDING shop; suspend (reason) an APPROVED one; reactivate a SUSPENDED one. */
+export type ShopAction = 'approve' | 'reject' | 'suspend' | 'reactivate'
+
+export interface AdminShopListParams {
+  status?: ShopStatus
+  /** part of the shop name */
+  q?: string
+  page?: number
+  page_size?: number
+}
+
+export interface AdminUser {
+  id: number
+  name: string
+  phone: string
+  email: string | null
+  role: Role
+  status: UserStatus
+  /** the shop they own or work for */
+  shop_id: number | null
+  shop_name: string | null
+  created_at: string
+}
+
+export interface AdminUserListParams {
+  role?: Role
+  status?: UserStatus
+  /** name, email or phone */
+  q?: string
+  page?: number
+  page_size?: number
+}
+
+export interface AdminOrderListParams extends OrderListParams {
+  shop_id?: number
+  /** part of an order number */
+  q?: string
+}
+
+export interface AdminReview {
+  id: number
+  rating: number
+  comment: string | null
+  shop_id: number
+  shop_name: string
+  customer_id: number
+  customer_name: string
+  order_number: string
+  is_hidden: boolean
+  created_at: string
+}
+
+export interface AdminReviewListParams {
+  shop_id?: number
+  hidden?: boolean
+  /** e.g. 2 = only 1- and 2-star reviews */
+  max_rating?: number
+  page?: number
+  page_size?: number
+}
+
+/**
+ * FR-55. Orders and order value count on the booking day; order value = final price if weighed,
+ * else the estimate, without rejected and cancelled orders. Paid revenue counts on the cash day.
+ * Shop counts and customers_total are for all time; new_customers is within the range.
+ */
+export interface AdminDashboard {
+  date_from: string
+  date_to: string
+  shops_by_status: Record<ShopStatus, number>
+  customers_total: number
+  new_customers: number
+  orders_total: number
+  orders_by_status: Record<OrderStatus, number>
+  order_value: string
+  paid_revenue: string
+  value_per_day: { date: string; orders: number; value: string }[]
+}

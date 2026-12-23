@@ -2,11 +2,32 @@
 
 import { api } from './client'
 import type {
+  AdminDashboard,
+  AdminOrderListParams,
+  AdminReview,
+  AdminReviewListParams,
+  AdminShop,
+  AdminShopListParams,
+  AdminShopSummary,
+  AdminUser,
+  AdminUserListParams,
+  AppNotification,
+  DateRangeParams,
+  NotificationListParams,
   OpeningHoursDay,
+  Order,
+  OrderListParams,
+  OrderStatus,
+  OrderSummary,
+  Page,
+  StatusHistoryEntry,
   Service,
   ServiceInput,
   Shop,
   ShopRegisterInput,
+  ShopReport,
+  ShopReview,
+  ShopAction,
   ShopUpdateInput,
   StaffInput,
   StaffMember,
@@ -70,4 +91,94 @@ export const queryKeys = {
   myShop: ['my-shop'] as const,
   services: ['my-shop', 'services'] as const,
   staff: ['my-shop', 'staff'] as const,
+  /** every order list and count of the shop (invalidate this after any order change) */
+  shopOrders: ['my-shop', 'orders'] as const,
+  shopOrderList: (params: OrderListParams) => ['my-shop', 'orders', 'list', params] as const,
+  shopOrderCount: (status: OrderStatus) => ['my-shop', 'orders', 'count', status] as const,
+  order: (id: number) => ['orders', id] as const,
+  orderHistory: (id: number) => ['orders', id, 'history'] as const,
+  shopReviews: (page: number) => ['my-shop', 'reviews', page] as const,
+  shopReport: (range: DateRangeParams) => ['my-shop', 'report', range] as const,
+  /** the list pages and the unread count (invalidate this after marking as read) */
+  notifications: ['notifications'] as const,
+  notificationList: (params: NotificationListParams) => ['notifications', 'list', params] as const,
+  unreadCount: ['notifications', 'unread-count'] as const,
+  /** everything under /api/admin (invalidate a part of it after a change) */
+  admin: ['admin'] as const,
+  adminDashboard: (range: DateRangeParams) => ['admin', 'dashboard', range] as const,
+  adminShops: ['admin', 'shops'] as const,
+  adminShopList: (params: AdminShopListParams) => ['admin', 'shops', 'list', params] as const,
+  adminShopCount: (status: string) => ['admin', 'shops', 'count', status] as const,
+  adminShop: (id: number) => ['admin', 'shops', id] as const,
+  adminUsers: ['admin', 'users'] as const,
+  adminUserList: (params: AdminUserListParams) => ['admin', 'users', 'list', params] as const,
+  adminOrderList: (params: AdminOrderListParams) => ['admin', 'orders', 'list', params] as const,
+  adminReviews: ['admin', 'reviews'] as const,
+  adminReviewList: (params: AdminReviewListParams) => ['admin', 'reviews', 'list', params] as const,
+}
+
+function query(params: object): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text ? `?${text}` : ''
+}
+
+/** Orders as a shop user sees them. Every action answers with the updated order. */
+export const ordersApi = {
+  listForShop: (params: OrderListParams) => api<Page<OrderSummary>>(`/api/my-shop/orders${query(params)}`),
+  get: (id: number) => api<Order>(`/api/orders/${id}`),
+  history: (id: number) => api<StatusHistoryEntry[]>(`/api/orders/${id}/history`),
+  /** CONFIRMED, REJECTED (reason), PICKED_UP, READY_FOR_DELIVERY, OUT_FOR_DELIVERY, DELIVERED */
+  setStatus: (id: number, status: OrderStatus, extra: { reason?: string; note?: string } = {}) =>
+    api<Order>(`/api/orders/${id}/status`, { method: 'PATCH', body: { status, ...extra } }),
+  decideCancellation: (id: number, approve: boolean, note?: string) =>
+    api<Order>(`/api/orders/${id}/cancellation-request/decision`, { method: 'POST', body: { approve, note: note || null } }),
+  recordWeight: (id: number, actualWeight: string) =>
+    api<Order>(`/api/orders/${id}/weight`, { method: 'PATCH', body: { actual_weight: actualWeight } }),
+  /** The shop records what the customer said (e.g. on the phone). */
+  decidePrice: (id: number, approve: boolean, note?: string) =>
+    api<Order>(`/api/orders/${id}/price-approval`, { method: 'POST', body: { approve, note: note || null } }),
+  setDeliverySlot: (id: number, start: string, end: string) =>
+    api<Order>(`/api/orders/${id}/delivery-slot`, { method: 'PATCH', body: { start, end } }),
+  markPaid: (paymentId: number) =>
+    api<Order>(`/api/payments/${paymentId}/status`, { method: 'PATCH', body: { status: 'PAID' } }),
+}
+
+export const reviewsApi = {
+  listForShop: (page: number, pageSize: number) =>
+    api<Page<ShopReview>>(`/api/my-shop/reviews${query({ page, page_size: pageSize })}`),
+}
+
+/** FR-54, owner only. */
+export const reportsApi = {
+  shop: (range: DateRangeParams) => api<ShopReport>(`/api/my-shop/reports${query(range)}`),
+}
+
+/** The logged-in user's own notifications (any role). */
+export const notificationsApi = {
+  list: (params: NotificationListParams) => api<Page<AppNotification>>(`/api/notifications${query(params)}`),
+  unreadCount: async () => (await api<{ unread: number }>('/api/notifications/unread-count')).unread,
+  markRead: (id: number) => api<AppNotification>(`/api/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllRead: () => api<{ unread: number }>('/api/notifications/read-all', { method: 'PATCH' }),
+}
+
+/** Super Admin only. Every list is a Page; every change answers with the updated item. */
+export const adminApi = {
+  dashboard: (range: DateRangeParams) => api<AdminDashboard>(`/api/admin/dashboard${query(range)}`),
+  shops: (params: AdminShopListParams) => api<Page<AdminShopSummary>>(`/api/admin/shops${query(params)}`),
+  shop: (id: number) => api<AdminShop>(`/api/admin/shops/${id}`),
+  /** The private business document: downloaded with the token, never linked. */
+  shopDocument: (id: number) => api<Blob>(`/api/admin/shops/${id}/document`, { responseType: 'blob' }),
+  changeShopStatus: (id: number, action: ShopAction, reason?: string) =>
+    api<AdminShop>(`/api/admin/shops/${id}/status`, { method: 'PATCH', body: { action, reason: reason || null } }),
+  users: (params: AdminUserListParams) => api<Page<AdminUser>>(`/api/admin/users${query(params)}`),
+  changeUserStatus: (id: number, action: 'suspend' | 'reactivate') =>
+    api<AdminUser>(`/api/admin/users/${id}/status`, { method: 'PATCH', body: { action } }),
+  orders: (params: AdminOrderListParams) => api<Page<OrderSummary>>(`/api/admin/orders${query(params)}`),
+  reviews: (params: AdminReviewListParams) => api<Page<AdminReview>>(`/api/admin/reviews${query(params)}`),
+  setReviewHidden: (id: number, hidden: boolean) =>
+    api<AdminReview>(`/api/admin/reviews/${id}/hidden`, { method: 'PATCH', body: { hidden } }),
 }

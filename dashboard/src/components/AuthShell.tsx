@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useDocumentTitle } from '../lib/documentTitle'
 import { Brand } from './Brand'
 import { cx } from './cx'
 
@@ -16,6 +17,7 @@ export function AuthShell({
   children: ReactNode
   footer?: ReactNode
 }) {
+  useDocumentTitle(title)
   return (
     <div className="flex min-h-svh justify-center bg-slate-50 px-4 py-10 sm:items-center">
       <div className={cx('w-full', wide ? 'max-w-2xl' : 'max-w-sm')}>

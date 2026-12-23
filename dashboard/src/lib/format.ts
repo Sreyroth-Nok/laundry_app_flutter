@@ -25,3 +25,23 @@ export function hhmm(time: string | null): string {
 export function trimDecimal(value: string): string {
   return value.includes('.') ? value.replace(/\.?0+$/, '') : value
 }
+
+/** "12.30" -> 1230. Report totals are added up in whole cents, so no floating-point drift. */
+export function toCents(amount: string): number {
+  const [whole, fraction = ''] = amount.split('.')
+  const sign = whole.startsWith('-') ? -1 : 1
+  return sign * (Math.abs(Number(whole)) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2)))
+}
+
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const USD_WHOLE = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+
+/** 123456 -> "$1,234.56"; with { whole: true } (axis ticks) -> "$1,235". */
+export function formatCents(cents: number, { whole = false } = {}): string {
+  return (whole ? USD_WHOLE : USD).format(cents / 100)
+}
+
+/** 4.5 -> "4.5", 4 -> "4", "4.50" -> "4.5" (one decimal at most). */
+export function formatRating(rating: number | string): string {
+  return String(Math.round(Number(rating) * 10) / 10)
+}

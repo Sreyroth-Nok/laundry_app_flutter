@@ -189,9 +189,22 @@ export function FullPage({ children }: { children: ReactNode }) {
   return <div className="flex min-h-svh items-center justify-center bg-slate-50 p-6">{children}</div>
 }
 
-export function Card({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+/**
+ * `flush`: no inner padding, for a table or list that runs to the card's edges.
+ * `scroll`: for a table that can be wider than a phone; it scrolls sideways inside the card instead
+ * of widening the page. `relative` matters: without it a screen-reader-only label in the table
+ * (position: absolute) is placed against an ancestor outside the card, escapes the clipping and
+ * still makes the whole page scroll sideways.
+ */
+export function Card({ title, children, className, flush = false, scroll = false }: {
+  title?: string
+  children: ReactNode
+  className?: string
+  flush?: boolean
+  scroll?: boolean
+}) {
   return (
-    <section className={cx('rounded-xl border border-slate-200 bg-white p-5 shadow-xs', className)}>
+    <section className={cx('rounded-xl border border-slate-200 bg-white shadow-xs', !flush && 'p-5', scroll && 'relative overflow-x-auto', className)}>
       {title && <h2 className="mb-3 text-base font-semibold text-slate-900">{title}</h2>}
       {children}
     </section>

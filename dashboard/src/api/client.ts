@@ -16,6 +16,14 @@ import type { TokenResponse } from './types'
 
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
+/**
+ * A file the API serves, e.g. a shop photo "/uploads/shops/1/a.jpg". With VITE_API_URL set (the
+ * dashboard and the API on different domains) the path must point at the API, not at the dashboard.
+ */
+export function fileUrl(path: string, base: string = BASE_URL): string {
+  return /^https?:\/\//.test(path) ? path : base + path
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string

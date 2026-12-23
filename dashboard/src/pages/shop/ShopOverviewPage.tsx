@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useOrdersNeedingAttention } from '../../api/orderQueries'
 import { useMyShop, useServices } from '../../api/queries'
 import type { Shop, ShopStatus } from '../../api/types'
 import { useUser } from '../../auth/context'
@@ -38,7 +39,7 @@ export function ShopOverviewPage() {
           </p>
         </Card>
       </div>
-      <p className="mt-6 text-sm text-slate-500">Today’s orders will appear here in a later step.</p>
+      <NeedsAttention />
     </>
   )
 }
@@ -85,5 +86,26 @@ function SetupChecklist({ shop }: { shop: Shop }) {
         ))}
       </ul>
     </Card>
+  )
+}
+
+/** FR-30: what the shop has to act on now (the same counts as the menu badge). */
+function NeedsAttention() {
+  const { pending, cancellations } = useOrdersNeedingAttention()
+  const cards = [
+    { count: pending, label: pending === 1 ? 'new order to confirm' : 'new orders to confirm', to: '/shop/orders?status=PENDING' },
+    { count: cancellations, label: cancellations === 1 ? 'cancellation request' : 'cancellation requests', to: '/shop/orders?status=CANCELLATION_REQUESTED' },
+  ]
+  return (
+    <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      {cards.map((card) => (
+        <Link key={card.to} to={card.to}
+          className={cx('rounded-xl border p-5 shadow-xs transition hover:shadow-sm',
+            card.count > 0 ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white')}>
+          <p className="text-3xl font-semibold text-slate-900 tabular-nums">{card.count}</p>
+          <p className="text-sm text-slate-600">{card.label}</p>
+        </Link>
+      ))}
+    </div>
   )
 }
