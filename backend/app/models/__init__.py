@@ -8,6 +8,7 @@ from app.models.review import Review
 from app.models.service import Service
 from app.models.setting import PlatformSetting
 from app.models.shop import Shop, ShopMember, ShopOpeningHours
+from app.models.stored_file import StoredFile
 from app.models.user import PasswordResetToken, RefreshToken, User
 
 __all__ = [
@@ -24,5 +25,6 @@ __all__ = [
     "Shop",
     "ShopMember",
     "ShopOpeningHours",
+    "StoredFile",
     "User",
 ]

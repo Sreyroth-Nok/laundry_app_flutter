@@ -4,10 +4,10 @@ ShopCtx / ShopOwnerCtx (PRD 3.5); there is never a shop id in the URL."""
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Query, Response, UploadFile, status
 
 from app.api.deps import DbSession, Pagination, ShopCtx, ShopOwnerCtx
+from app.api.routes.files import file_response
 from app.models import Service, Shop
 from app.models.enums import OrderStatus
 from app.schemas.common import Page
@@ -54,21 +54,21 @@ def resubmit(ctx: ShopOwnerCtx, db: DbSession) -> Shop:
 
 @router.post("/image", response_model=ShopOut)
 def upload_image(file: UploadFile, ctx: ShopOwnerCtx, db: DbSession) -> Shop:
-    ctx.shop.image_url = upload_service.save_shop_image(ctx.shop.id, file, ctx.shop.image_url)
+    ctx.shop.image_url = upload_service.save_shop_image(db, ctx.shop.id, file, ctx.shop.image_url)
     db.commit()
     return ctx.shop
 
 
 @router.post("/document", response_model=ShopOut)
 def upload_document(file: UploadFile, ctx: ShopOwnerCtx, db: DbSession) -> Shop:
-    ctx.shop.document_url = upload_service.save_shop_document(ctx.shop.id, file, ctx.shop.document_url)
+    ctx.shop.document_url = upload_service.save_shop_document(db, ctx.shop.id, file, ctx.shop.document_url)
     db.commit()
     return ctx.shop
 
 
-@router.get("/document", response_class=FileResponse)
-def get_document(ctx: ShopOwnerCtx) -> FileResponse:
-    return FileResponse(upload_service.private_file_path(ctx.shop.document_url))
+@router.get("/document", response_class=Response)
+def get_document(ctx: ShopOwnerCtx, db: DbSession) -> Response:
+    return file_response(upload_service.private_file(db, ctx.shop.document_url), public=False)
 
 
 # ---------- Services and prices ----------

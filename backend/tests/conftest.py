@@ -45,7 +45,7 @@ TEST_PASSWORD = "Password123"
 def _test_database() -> Iterator[None]:
     settings = get_settings()
     assert settings.db_name == "washmate_test"
-    server = create_engine(settings.server_url)
+    server = create_engine(settings.server_url, connect_args=settings.db_connect_args)
     try:
         with server.connect() as conn:
             conn.execute(
@@ -55,7 +55,8 @@ def _test_database() -> Iterator[None]:
                 )
             )
     except OperationalError:
-        pytest.exit("Database server is not running. Start MySQL in the XAMPP Control Panel.")
+        pytest.exit(f"Cannot connect to the database server at {settings.db_host}:{settings.db_port}. "
+                    "Local: start MySQL in the XAMPP Control Panel.")
     finally:
         server.dispose()
 

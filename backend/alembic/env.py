@@ -65,6 +65,7 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=get_settings().db_connect_args,  # TLS for hosted databases (DB_SSL)
     )
 
     with connectable.connect() as connection:

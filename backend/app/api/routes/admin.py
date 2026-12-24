@@ -4,11 +4,11 @@ route below is protected even if someone forgets to add it."""
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, select
 
 from app.api.deps import DbSession, Pagination, require_roles
+from app.api.routes.files import file_response
 from app.models import Shop, User
 from app.models.enums import OrderStatus, ShopStatus, UserRole, UserStatus
 from app.schemas.common import Page
@@ -94,10 +94,10 @@ def get_shop(shop_id: int, db: DbSession) -> AdminShopOut:
     return _admin_shop_out(db, shop_service.get_shop_or_404(db, shop_id))
 
 
-@router.get("/shops/{shop_id}/document", response_class=FileResponse)
-def get_shop_document(shop_id: int, db: DbSession) -> FileResponse:
+@router.get("/shops/{shop_id}/document", response_class=Response)
+def get_shop_document(shop_id: int, db: DbSession) -> Response:
     shop = shop_service.get_shop_or_404(db, shop_id)
-    return FileResponse(upload_service.private_file_path(shop.document_url))
+    return file_response(upload_service.private_file(db, shop.document_url), public=False)
 
 
 @router.patch("/shops/{shop_id}/status", response_model=AdminShopOut)

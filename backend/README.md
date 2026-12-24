@@ -123,6 +123,23 @@ Money and coordinates are returned as strings (`"1.50"`) so no precision is lost
 Uploaded shop images are served at `/uploads/...`; business documents are only
 available through the owner and admin document routes.
 
+## Uploaded files
+
+Photos and business documents are stored **in the database** (table `stored_files`), not on
+disk, so the API also runs on hosts whose disk is wiped on restart (e.g. Render's free plan).
+They are checked and re-saved as JPEG (photos 1200 px wide, documents 2000 px), so each is a
+few hundred KB. `/uploads/<key>` serves public photos with a one-year cache (every upload gets
+a new name); documents never have a public URL.
+
+Upgrading from a version that saved files in the `uploads/` folder: run once
+
+```bash
+python -m scripts.import_uploads
+```
+
+It copies the files into the database under the same names, so existing photo URLs keep
+working. Running it again skips files already imported. Then the `uploads/` folder can go.
+
 ## Password reset and rate limits
 
 | Endpoint | What it does |
@@ -134,8 +151,13 @@ available through the owner and admin document routes.
   Asking again replaces the old code. Only an HMAC of the code is stored.
 - A successful reset logs the user out on every device (all refresh tokens revoked).
 - Email: `EMAIL_BACKEND=console` (default) prints the code in the server log, which is useful in
-  development. For real email set `EMAIL_BACKEND=smtp` and `SMTP_HOST`, `SMTP_PORT`,
-  `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `EMAIL_FROM`. Tests use `memory`.
+  development. Tests use `memory`. For real email, choose one:
+  - `smtp`: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `EMAIL_FROM`.
+  - `brevo`: sends through Brevo's HTTPS API, for hosts that block SMTP ports (Render's free plan
+    does). Set `BREVO_API_KEY` (Brevo → SMTP & API → API keys) and `EMAIL_FROM`, whose address must
+    be a verified sender in Brevo (Senders). Brevo's free plan allows 300 emails a day.
+  - Sending happens after the response; a failure is logged (`journalctl` / the host's log),
+    never shown to the user, so "forgot password" always gives the same answer.
 
 Limits (sliding windows; exceeded means `429 RATE_LIMITED` plus a `Retry-After` header in seconds):
 
